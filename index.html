@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سمعني: اسمع واكتب</title>
+<meta name="claude:search" content="تمرين إملاء إنجليزي: تسمع جملة، يوقف المقطع، وتكتب ما سمعت حرفاً حرفاً. يدعم فيديو أو صوت من جهازك مع ملف ترجمة SRT. English listening dictation practice.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap');
+:root{color-scheme:light;--bg:#f7f9fb;--card:#fff;--ink:#17212b;--soft:#6b7a89;--edge:#dde4ea;--accent:#1f8a78;--bad:#c8372d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161d;--card:#1a232d;--ink:#e8eef3;--soft:#93a3b1;--edge:#2b3844;--accent:#5fd0ba;--bad:#e5554a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161d;--card:#1a232d;--ink:#e8eef3;--soft:#93a3b1;--edge:#2b3844;--accent:#5fd0ba;--bad:#e5554a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'IBM Plex Sans Arabic',Tahoma,sans-serif}
+main{max-width:860px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+h1{font-size:1.25rem;margin:0}
+#ytbox,video{width:100%;border-radius:16px;overflow:hidden;background:#000}
+#ytbox iframe{width:100%;height:100%}
+video{display:none;max-height:52vh}
+.stats{display:flex;gap:28px;margin:12px 0 6px;color:var(--soft);font-size:.8rem}
+.stats b{display:block;color:var(--ink);font:700 1.15rem 'Atkinson Hyperlegible',sans-serif}
+progress{width:100%;height:3px;appearance:none;border:0;background:var(--edge);display:block}
+progress::-webkit-progress-bar{background:var(--edge)}
+progress::-webkit-progress-value{background:var(--accent)}
+.screen{padding:34px 4px 12px;cursor:text}
+#line{direction:ltr;text-align:center;color:var(--accent);font:400 clamp(1.4rem,5vw,2rem)/1.7 'Atkinson Hyperlegible',Verdana,sans-serif}
+.w{display:inline-block;margin:0 .3em;white-space:nowrap}
+.d{color:var(--soft)}.n{background:var(--edge);border-radius:4px}
+.miss{animation:m .3s}.miss .n{background:var(--bad);color:#fff}
+@keyframes m{50%{translate:6px}}
+@media(prefers-reduced-motion:reduce){.miss{animation:none}}
+#tr{color:var(--soft);text-align:center;min-height:1.6em}
+input[type=text]{width:100%;margin:8px 0 12px;padding:12px;font-size:18px;direction:ltr;text-align:center;border:0;border-radius:12px;background:var(--card);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button,select{font:inherit;font-size:14px;padding:8px 14px;border-radius:10px;border:1px solid var(--edge);background:var(--card);color:var(--ink);cursor:pointer}
+.main{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600;min-width:140px}
+:focus-visible{outline:3px solid var(--accent)}
+#stat{color:var(--soft);text-align:center;margin:10px 0;min-height:1.6em}
+details{background:var(--card);border-radius:14px;padding:12px 16px;margin-top:14px}
+label{display:block;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>سمعني</h1><select id="lesson" aria-label="الدرس"><option value="daily">جمل يومية</option><option value="jingle">Jingle Bells</option><option value="star">Twinkle Twinkle</option><option value="row">Row Your Boat</option></select></header>
+<div id="screen">
+  <div id="ytbox" hidden style="aspect-ratio:16/9"><div id="yt"></div></div>
+  <video id="v" playsinline></video>
+  <div class="stats"><div>السطر<b id="sl"></b></div><div>كلمة بالدقيقة<b id="sw"></b></div><div>الدقة<b id="sa"></b></div></div>
+  <progress id="bar" value="0" max="1" aria-label="التقدم"></progress>
+  <div class="screen"><div id="line"></div>
+  <div id="tr"></div></div>
+</div>
+<input type="text" id="in" placeholder="اكتب اللي تسمعه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="اكتب اللي تسمعه">
+<div class="row">
+  <button class="main" id="play">شغّل الجملة</button>
+  <button id="prev">السابقة</button>
+  <button id="next">التالية</button>
+  <button id="hint">تلميح</button>
+  <button id="show">ترجمة</button>
+  <select id="rate" aria-label="السرعة"><option value="1">سرعة عادية</option><option value="0.75">أبطأ</option><option value="0.55">بطيء جداً</option></select>
+</div>
+<label><input type="checkbox" id="vis"> أظهر الجملة وأنا أكتب (للأغاني)</label>
+<div id="stat" aria-live="polite"></div>
+<details>
+<summary>أغنية أو رياكشن من يوتيوب</summary>
+<label>رابط المقطع <input type="text" id="url" placeholder="https://youtu.be/..."></label>
+<label>وارفع ملف ترجمته SRT أو VTT من الخانة اللي تحت</label>
+<label>الفيديو أو الصوت <input type="file" id="media" accept="video/*,audio/*"></label>
+<label>ملف الترجمة الإنجليزية SRT أو VTT <input type="file" id="subs" accept=".srt,.vtt,.txt"></label>
+<p>الدقة تعتمد على ملف الترجمة، فاختر ملفاً مطابقاً لنفس المقطع. لو كان تحت كل جملة سطر عربي، يظهر كترجمة. ملفاتك تبقى على جهازك.</p>
+<label>تقديم أو تأخير التوقيت بالثواني <input type="number" id="off" value="0" step="0.5"></label>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const demo=[
+["Did you finish your homework?","هل خلصت واجبك؟"],
+["I'm running a little late.","أنا متأخر شوي."],
+["Can you give me a hand with this?","تقدر تساعدني في هذا؟"],
+["We should grab some coffee after class.","المفروض نشرب قهوة بعد المحاضرة."],
+["I haven't seen her since last week.","ما شفتها من الأسبوع الماضي."],
+["It's not as hard as it looks.","مو صعب مثل ما يبان."]
+].map(([en,ar])=>({en,ar}));
+let cues=demo,i=0,pos=0,miss=0,hasMedia=false,showTr=false,timer,yt,ytReady=false,hits=0,t0=0,typing=0;
+const done=new Set(),v=$('v'),isL=c=>/[\p{L}\p{N}]/u.test(c);
+const letters=()=>[...cues[i].en].filter(isL);
+function draw(){
+  let k=0;const box=$('line');box.textContent='';
+  for(const word of cues[i].en.split(/\s+/)){
+    const w=document.createElement('span');w.className='w';
+    for(const c of word){
+      const s=document.createElement('span');
+      if(!isL(c)||k<pos)s.textContent=c;else if($('vis').checked){s.textContent=c;s.className=k===pos?'d n':'d'}else{s.textContent='•';s.className=k===pos?'d n':'d'}
+      if(isL(c))k++;
+      w.append(s);
+    }
+    box.append(w,' ');
+  }
+  const full=pos>=letters().length;
+  $('tr').textContent=(showTr||full)?cues[i].ar:'';
+  $('sl').textContent=`${i+1}/${cues.length}`;
+  $('sw').textContent=typing>3000?Math.round(hits/5/(typing/60000)):0;
+  $('sa').textContent=(hits+miss?Math.round(hits*100/(hits+miss)):100)+'%';
+  $('bar').value=done.size/cues.length;
+  $('stat').textContent=full?'صح، اضغط Enter أو التالية.':'';
+}
+function play(){
+  const c=cues[i],r=+$('rate').value;clearInterval(timer);
+  if(yt&&ytReady&&cues===loaded){
+    const o=+$('off').value||0;
+    yt.setPlaybackRate(r<.6?.5:r<1?.75:1);yt.seekTo(Math.max(0,c.s+o),true);yt.playVideo();
+    timer=setInterval(()=>{if(yt.getCurrentTime()>=c.e+o){yt.pauseVideo();clearInterval(timer)}},50);
+  }else if(hasMedia&&cues===loaded){
+    const o=+$('off').value||0;
+    v.currentTime=Math.max(0,c.s+o);v.playbackRate=r;
+    v.play().catch(()=>$('stat').textContent='ما اشتغل المقطع. جرّب ملف MP4 أو MP3.');
+    timer=setInterval(()=>{if(v.currentTime>=c.e+o){v.pause();clearInterval(timer)}},40);
+  }else if(window.speechSynthesis){
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(c.en);u.lang='en-US';u.rate=r;speechSynthesis.speak(u);
+  }else $('stat').textContent='متصفحك ما يدعم النطق. ارفع مقطعاً من جهازك.';
+  $('in').focus({preventScroll:true});
+}
+function go(n){if(n<0||n>=cues.length)return;i=n;pos=0;draw();play()}
+function type(ch){
+  const t=letters();if(pos>=t.length)return;
+  if(ch.toLowerCase()===t[pos].toLowerCase()){pos++;hits++;const n=Date.now();if(t0)typing+=Math.min(n-t0,3000);t0=n;if(pos===t.length)done.add(i)}
+  else{miss++;const b=$('line');b.classList.remove('miss');void b.offsetWidth;b.classList.add('miss')}
+}
+$('in').oninput=e=>{[...e.target.value].filter(isL).forEach(type);e.target.value='';draw()};
+$('in').onkeydown=e=>{
+  if(e.key==='Enter'){pos>=letters().length?go(i+1):play()}
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();play()}
+};
+$('screen').onclick=()=>$('in').focus({preventScroll:true});
+$('play').onclick=play;
+$('next').onclick=()=>go(i+1);
+$('prev').onclick=()=>go(i-1);
+$('hint').onclick=()=>{const t=letters();if(pos<t.length){type(t[pos]);miss++;draw()}$('in').focus()};
+$('show').onclick=()=>{showTr=!showTr;draw()};
+$('media').onchange=e=>{const f=e.target.files[0];if(!f)return;v.src=URL.createObjectURL(f);v.dataset.ok=1;ready()};
+let loaded=null;
+const secs=t=>t.replace(',','.').split(':').reduce((a,x)=>a*60+ +x,0);
+function parse(text){
+  return text.replace(/\r/g,'').split(/\n\s*\n/).map(b=>{
+    const l=b.split('\n'),j=l.findIndex(x=>x.includes('-->'));if(j<0)return;
+    const [s,e]=l[j].split('-->').map(x=>secs(x.trim().split(' ')[0]));
+    const body=l.slice(j+1).map(x=>x.replace(/<[^>]*>|\{[^}]*\}|\[[^\]]*\]|\([^)]*\)/g,'').replace(/^\s*-\s*/,'').trim()).filter(Boolean);
+    const ar=x=>/[\u0600-\u06FF]/.test(x);
+    const en=body.filter(x=>!ar(x)).join(' ');
+    if([...en].some(isL))return{s,e,en,ar:body.filter(ar).join(' ')};
+  }).filter(Boolean);
+}
+$('subs').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const p=parse(await f.text());
+  if(!p.length){$('stat').textContent='ما لقيت جمل بتوقيت في الملف. ارفع SRT أو VTT.';return}
+  loaded=p;ready();
+};
+function ready(){
+  if(!(v.dataset.ok||ytReady)||!loaded){$('stat').textContent='ارفع الملفين: المقطع والترجمة.';return}
+  cues=loaded;hasMedia=!!v.dataset.ok;i=pos=miss=hits=typing=t0=0;done.clear();v.style.display=hasMedia?'block':'none';draw();
+}
+const lists={daily:demo.map(c=>[c.en,c.ar]),
+jingle:[["Dashing through the snow","ننطلق وسط الثلج"],["In a one-horse open sleigh","في زلاجة مكشوفة يجرها حصان"],["O'er the fields we go","نعبر الحقول"],["Laughing all the way","ونضحك طول الطريق"],["Jingle bells, jingle bells","رنّي يا أجراس"],["Jingle all the way","رنّي طول الطريق"]],
+star:[["Twinkle, twinkle, little star","المعي يا نجمة صغيرة"],["How I wonder what you are","كم أتساءل ما أنتِ"],["Up above the world so high","عالياً فوق الدنيا"],["Like a diamond in the sky","مثل ألماسة في السماء"]],
+row:[["Row, row, row your boat","جدّف قاربك"],["Gently down the stream","بهدوء مع الجدول"],["Merrily, merrily, merrily, merrily","بمرح ومرح"],["Life is but a dream","ما الحياة إلا حلم"]]};
+$('lesson').onchange=e=>{
+  yt&&ytReady&&yt.pauseVideo();v.pause();clearInterval(timer);
+  cues=lists[e.target.value].map(([en,ar])=>({en,ar}));i=pos=miss=hits=typing=t0=0;done.clear();draw();play();
+};
+$('vis').onchange=draw;
+$('url').oninput=e=>{
+  const m=e.target.value.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  if(!m){$('stat').textContent='الرابط مو رابط يوتيوب صحيح.';return}
+  if(location.protocol==='file:'||/claude/.test(location.hostname)){$('stat').textContent='يوتيوب ما يشتغل هنا. افتح موقعك من رابط GitHub Pages.';return}
+  $('stat').textContent='جاري تحميل المقطع…';delete v.dataset.ok;hasMedia=false;v.style.display='none';$('ytbox').hidden=false;
+  if(yt){yt.cueVideoById(m[1]);return}
+  window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{width:'100%',height:'100%',videoId:m[1],playerVars:{playsinline:1,cc_load_policy:0},events:{onReady:()=>{ytReady=true;ready()},onError:()=>$('stat').textContent='صاحب المقطع مانع تشغيله خارج يوتيوب. جرّب مقطعاً ثانياً.'}})};
+  if(window.YT&&YT.Player){onYouTubeIframeAPIReady();return}
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>$('stat').textContent='يوتيوب يشتغل بس بعد ما ترفع الملف على استضافتك.';document.head.append(sc);
+};
+$('media').addEventListener('change',()=>{yt&&yt.pauseVideo();yt&&yt.destroy();yt=null;ytReady=false;$('ytbox').innerHTML='<div id="yt"></div>';$('ytbox').hidden=true;ready()});
+draw();
+</script>
+</body>
+</html>
